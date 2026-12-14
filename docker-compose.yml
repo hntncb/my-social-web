@@ -1,8 +1,9 @@
 services:
   api:
     build: .
+    ports:
+      - "3000:3000"
     container_name: node-api
-
     environment:
       - PORT=${PORT}
       - DATABASE_URL=${DATABASE_URL}
@@ -12,16 +13,27 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_healthy
 
     restart: unless-stopped
-
+  db-test:
+    image: postgres:16-alpine
+    container_name: postgres-node-test
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}_test
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}_test']
+      interval: 2s
+      timeout: 2s
+      retries: 5
+      start_period: 30s
   api-test:
-    profiles: ["test"]
+    profiles: ['test']
     build: .
     container_name: node-api-test
-
     environment:
       NODE_ENV: test
       PORT: 3001
@@ -42,22 +54,16 @@ services:
       - -c
       - npm run db:up && exec "$$@"
       - sh
-  db-test:
-    image: postgres:16-alpine
-    container_name: postgres-node-test
-    environment:
-      - POSTGRES_USER=${POSTGRES_USER}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-      - POSTGRES_DB=${POSTGRES_DB}_test
-    tmpfs:
-      - /var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}_test"]
-      interval: 2s
-      timeout: 2s
-      retries: 5
-      start_period: 30s
-      
+
+    command:
+      - node
+      - --enable-source-maps
+      - --test
+      - --experimental-test-coverage
+      - --experimental-test-module-mocks
+      - --test-concurrency=1
+      - dist/test/integration/*.test.js
+
   postgres:
     image: postgres:16-alpine
     container_name: postgres-node
@@ -68,19 +74,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
-
-  redis:
-    image: redis:7-alpine
-    container_name: redis-node
-    volumes:
-      - redis_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
       interval: 5s
       timeout: 5s
       retries: 5
@@ -88,4 +82,3 @@ services:
 
 volumes:
   postgres_data:
-  redis_data:
