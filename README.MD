@@ -1,233 +1,151 @@
-Repo đã ngừng phát triển, chuyển sang: https://github.com/hntncb/social-web/
-# Post API — RESTful Blog Backend
+my-social-web — Social Web API
+Backend REST API cho dự án my-social-web — nền tảng backend phục vụ các chức năng người dùng, xác thực, bài viết và bình luận. Dự án được xây dựng bằng TypeScript, Node.js và Express, sử dụng PostgreSQL để lưu trữ dữ liệu.
 
-Backend API cho ứng dụng blog, được xây dựng bằng Node.js và Express. Dự án tập trung vào thiết kế REST API, xác thực và phân quyền người dùng, làm việc với PostgreSQL, quản lý migration cơ sở dữ liệu và kiểm thử tự động.
-
-**Trạng thái dự án:** Đã đưa mã nguồn lên GitHub. GitHub Actions đã chạy thành công. Dự án hiện được deploy ở https://render-proxy-6mhp.onrender.com/.
-
-## Mục lục
-
-* [Tính năng chính](#tính-năng-chính)
-* [Công nghệ sử dụng](#công-nghệ-sử-dụng)
-* [Cấu trúc dự án](#cấu-trúc-dự-án)
-* [Yêu cầu môi trường](#yêu-cầu-môi-trường)
-* [Cài đặt và chạy local](#cài-đặt-và-chạy-local)
-* [API Endpoints](#api-endpoints)
-* [Cơ sở dữ liệu và migration](#cơ-sở-dữ-liệu-và-migration)
-* [Kiểm thử](#kiểm-thử)
-* [GitHub Actions](#github-actions)
-* [Biến môi trường](#biến-môi-trường)
-* [Bảo mật](#bảo-mật)
-* [Hướng phát triển](#hướng-phát-triển)
-
-## Tính năng chính
-
-* Xây dựng REST API cho người dùng và bài viết.
-* Đăng ký và đăng nhập tài khoản.
-* Xác thực bằng JSON Web Token (JWT).
-* Mã hóa mật khẩu bằng `bcrypt`.
-* Phân quyền truy cập cho các thao tác liên quan đến người dùng.
-* Hỗ trợ phân trang danh sách bài viết.
-* Sử dụng PostgreSQL để lưu trữ dữ liệu.
-* Quản lý thay đổi cấu trúc cơ sở dữ liệu bằng `dbmate`.
-* Tích hợp Swagger UI để xem tài liệu API.
-* Có unit test và integration test.
-* Sử dụng Docker Compose để hỗ trợ môi trường phát triển và kiểm thử.
-* Tích hợp GitHub Actions để tự động chạy quy trình CI.
-* File .env ở đây để chạy  tiện hơn thay cho Actions secrets and variables.
-
-## Công nghệ sử dụng
-
-| Công nghệ           | Mục đích                                           |
-| ------------------- | -------------------------------------------------- |
-| Node.js 22          | Môi trường chạy JavaScript phía server             |
-| Express 5           | Xây dựng REST API                                  |
-| PostgreSQL 16       | Hệ quản trị cơ sở dữ liệu                          |
-| JWT                 | Xác thực người dùng                                |
-| bcrypt              | Mã hóa mật khẩu                                    |
-| Swagger             | Tài liệu API                                       |
-| dbmate              | Quản lý database migration                         |
-| Node.js Test Runner | Chạy kiểm thử                                      |
-| Docker Compose      | Quản lý các dịch vụ phục vụ phát triển và kiểm thử |
-| GitHub Actions      | Tự động hóa kiểm tra mã nguồn                      |
-
-## Cấu trúc dự án
-
-```text
+phiên bản full-stack phát triển từ dự án này: https://github.com/hntncb/social-web/
+Tính năng
+- Đăng ký và đăng nhập bằng username/password.
+- Xác thực request bằng JSON Web Token (JWT).
+- Mã hóa mật khẩu bằng bcrypt.
+- Phân quyền admin và user; kiểm tra quyền sở hữu khi thao tác trên tài nguyên.
+- Quản lý người dùng: xem, cập nhật thông tin, đổi mật khẩu và xóa tài khoản theo quyền.
+- Quản lý bài viết: tạo, xem, cập nhật và xóa bài viết.
+- Phân trang bài viết theo offset hoặc cursor.
+- Quản lý bình luận: tạo bình luận, trả lời bình luận, xem theo bài viết/bình luận cha, chỉnh sửa và xóa.
+- Kiểm tra dữ liệu đầu vào bằng Zod.
+- Tài liệu API bằng Swagger UI.
+- Logging bằng Pino và Pino HTTP.
+- Unit test và integration test; integration test chạy với PostgreSQL riêng qua Docker Compose.
+- Database migration được quản lý bằng dbmate.
+Công nghệ
+Công nghệ	Vai trò
+Node.js 22+	Runtime
+TypeScript	Ngôn ngữ và kiểm tra kiểu
+Express 5	HTTP server và REST API
+PostgreSQL 16	Cơ sở dữ liệu chính
+Redis	Kết nối Redis qua cấu hình REDIS_URL
+Zod 4	Validate dữ liệu đầu vào
+JSON Web Token	Xác thực
+bcrypt	Hash mật khẩu
+Pino / pino-http	Logging
+Swagger / OpenAPI	Tài liệu API
+dbmate	Database migrations
+Node.js Test Runner / Supertest	Kiểm thử
+Docker Compose	Môi trường chạy và integration test
+GitHub Actions	CI workflow
+Cấu trúc dự án
 .
 ├── src/
-│   ├── app.js
-│   ├── server.js
-│   └── test/
-│       └── unit/
+│   ├── config/             # Cấu hình ứng dụng và Swagger
+│   ├── database/           # PostgreSQL pool và transaction
+│   ├── features/
+│   │   ├── auth/           # Đăng ký, đăng nhập
+│   │   ├── users/          # Quản lý người dùng
+│   │   ├── posts/          # Quản lý bài viết
+│   │   └── comment/        # Quản lý bình luận và trả lời
+│   ├── middlewares/        # Authentication, authorization, xử lý request
+│   ├── test/
+│   │   ├── unit/           # Unit tests
+│   │   └── integration/    # Integration tests
+│   ├── app.ts              # Khởi tạo Express app và routes
+│   └── server.ts           # Khởi động HTTP server
 ├── db/
-│   └── migrations/
+│   └── migrations/         # Các migration SQL
 ├── docker-compose.yml
 ├── Dockerfile
+├── entrypoint.sh
 ├── .env.example
-└── package.json
-```
-
-Đây là cấu trúc tổng quan. Các thư mục và tệp khác có thể được bổ sung tùy theo mã nguồn thực tế.
-
-## Yêu cầu môi trường
-
-Trước khi chạy dự án, cần cài đặt:
-
-* Node.js 22 trở lên
-* npm
-* Docker và Docker Compose nếu sử dụng Docker để chạy PostgreSQL
-
-## Cài đặt và chạy local
-
-### 1. Clone repository
-
-```bash
-git clone https://github.com/hntncb/my-social-web
+├── package.json
+└── tsconfig.json
+Yêu cầu
+- Node.js 22 trở lên và npm.
+- PostgreSQL 16.
+- Docker Engine và Docker Compose plugin nếu muốn chạy database hoặc integration test bằng Docker.
+Cài đặt và chạy local
+1. Clone repository
+git clone https://github.com/hntncb/my-social-web.git
 cd my-social-web
-```
-
-### 2. Cài đặt dependencies
-
-```bash
+2. Cài dependencies và cấu hình môi trường
 npm install
-```
-### 3. Khởi chạy PostgreSQL
-
-Nếu sử dụng Docker Compose:
-
-```bash
+cp .env.example .env
+Điền các giá trị phù hợp vào .env. Không commit file .env hoặc thông tin bí mật lên Git.
+3. Khởi động PostgreSQL
+Nếu dùng Docker Compose:
 docker compose up -d postgres
-```
-
-### 4. Chạy database migration
-
-```bash
-npx dbmate up
-```
-
-Đảm bảo biến `DATABASE_URL` được cấu hình chính xác và cơ sở dữ liệu đã sẵn sàng.
-
-### 5. Khởi động API
-
-```bash
+Nếu đã có PostgreSQL chạy sẵn, hãy cấu hình DATABASE_URL trỏ đến database đó.
+4. Chạy migrations
+npm run db:up
+Có thể kiểm tra trạng thái migration bằng:
+npm run db:status
+5. Build và chạy API
+npm run build
 npm run dev
-```
-
-Cổng chạy ứng dụng được cấu hình thông qua biến `PORT`. Sau khi khởi động, có thể truy cập Swagger UI tại đường dẫn `/api` theo cấu hình của ứng dụng.
-
-## API Endpoints
-
-Dự án có các nhóm API chính sau:
-
-| Nhóm API   | Đường dẫn   | Mô tả                                 |
-| ---------- | ----------- | ------------------------------------- |
-| Xác thực   | `/v1/auth`  | Đăng ký và đăng nhập                  |
-| Người dùng | `/v1/users` | Các thao tác liên quan đến người dùng |
-| Bài viết   | `/v1/posts` | Các thao tác liên quan đến bài viết   |
-
-Một số endpoint xác thực:
-
-| Phương thức | Endpoint            | Mô tả             |
-| ----------- | ------------------- | ----------------- |
-| `POST`      | `/v1/auth/register` | Đăng ký tài khoản |
-| `POST`      | `/v1/auth/login`    | Đăng nhập         |
-
-### Tài liệu API
-
-Swagger UI được cấu hình tại:
-
-```text
-/api
-```
-
-Sử dụng Swagger UI để xem chi tiết request, response và các endpoint được định nghĩa trong mã nguồn.
-
-## Cơ sở dữ liệu và migration
-
-Dự án sử dụng PostgreSQL để lưu trữ dữ liệu và `dbmate` để quản lý các thay đổi cấu trúc cơ sở dữ liệu.
-
-Một số lệnh thường dùng:
-
-```bash
-# Chạy các migration chưa được áp dụng
-npx dbmate up
-
-# Kiểm tra trạng thái migration
-npx dbmate status
-
-# Tạo migration mới
-npx dbmate new <migration_name>
-```
-
-## Kiểm thử
-
-Dự án có unit test và integration test. Các lệnh kiểm thử được khai báo trong `package.json`.
-
-```bash
-# Chạy unit test
-npm run test:unit
-
-# Chạy integration test
+npm run dev hiện chạy mã đã biên dịch trong dist/; vì vậy cần build trước khi chạy. Khi triển khai production, dùng:
+npm run build
+npm start
+Mặc định API sử dụng cổng 3000 nếu không cấu hình PORT khác. Swagger UI có tại /api; endpoint phiên bản có tại /version.
+API
+Các route được mount dưới tiền tố /v1:
+Nhóm	Base path	Chức năng
+Auth	/v1/auth	Đăng ký, đăng nhập
+Users	/v1/users	Quản lý người dùng và mật khẩu
+Posts	/v1/posts	CRUD bài viết, phân trang offset/cursor
+Comments	/v1/comments	Bình luận, trả lời, cập nhật và xóa
+Một số endpoint chính
+Method	Endpoint	Mô tả
+POST	/v1/auth/register	Đăng ký
+POST	/v1/auth/login	Đăng nhập
+GET	/v1/users	Danh sách người dùng (admin)
+GET	/v1/users/:id	Xem người dùng (chủ tài khoản/admin)
+PATCH	/v1/users/:id	Cập nhật thông tin (chủ tài khoản/admin)
+PATCH	/v1/users/password/:id	Đổi mật khẩu (chủ tài khoản/admin)
+DELETE	/v1/users/:id	Xóa người dùng (admin)
+GET	/v1/posts	Danh sách bài viết theo cursor
+GET	/v1/posts/page/:page	Danh sách bài viết theo trang
+GET	/v1/posts/:id	Chi tiết bài viết
+POST	/v1/posts	Tạo bài viết (đăng nhập)
+PATCH	/v1/posts/:id	Cập nhật bài viết (chủ bài viết)
+DELETE	/v1/posts/:id	Xóa bài viết (chủ bài viết/admin)
+GET	/v1/comments	Danh sách bình luận
+GET	/v1/comments/post/:postId	Bình luận theo bài viết
+GET	/v1/comments/reply/:parentId	Trả lời theo bình luận cha
+POST	/v1/comments/:postId	Tạo bình luận/trả lời (đăng nhập)
+PATCH	/v1/comments/:id	Sửa bình luận (chủ bình luận)
+DELETE	/v1/comments/:id	Xóa bình luận (chủ bình luận/admin)
+Một số endpoint yêu cầu JWT Bearer token. Xem mô tả request, response, schema và security trong Swagger UI tại /api sau khi khởi động server.
+Biến môi trường
+Các biến có trong .env.example:
+Biến	Ý nghĩa
+PORT	Cổng HTTP của API; mặc định 3000 trong server
+POSTGRES_USER	Tên user PostgreSQL dùng bởi Docker Compose
+POSTGRES_PASSWORD	Mật khẩu PostgreSQL dùng bởi Docker Compose
+POSTGRES_DB	Tên database dùng bởi Docker Compose
+DATABASE_URL	Connection string PostgreSQL
+REDIS_URL	Connection string Redis
+JWT_SECRET	Secret dùng để ký/xác minh JWT
+JWT_EXPIRES_IN	Thời hạn JWT
+Ví dụ định dạng connection string PostgreSQL:
+postgres://USER:PASSWORD@HOST:5432/DATABASE
+Hãy sử dụng secret đủ mạnh cho JWT_SECRET và giữ các giá trị bí mật trong môi trường triển khai, không đưa vào source control.
+Database migrations
+Dùng các npm scripts đã khai báo trong package.json:
+npm run db:up       # Áp dụng migrations chưa chạy
+npm run db:down     # Rollback migration gần nhất
+npm run db:status   # Xem trạng thái migrations
+npm run db:new -- ten_migration
+Migration nằm trong db/migrations/. Khi thay đổi schema, tạo migration mới thay vì chỉnh sửa migration đã được áp dụng ở môi trường dùng chung.
+Kiểm thử
+npm run test:unit                 # Build và chạy unit tests
+npm run test:unit:watch           # Unit tests ở chế độ watch/debug
+npm run test:integration          # Build và chạy integration tests bằng Docker Compose
+npm run test:integration:debug    # Integration tests ở chế độ debug
+npm test                          # Unit tests và integration tests
+npm run test:coverage             # Chạy bộ test có coverage
+Integration test sử dụng service PostgreSQL kiểm thử riêng (db-test) được khai báo trong docker-compose.yml; không dùng database phát triển làm database test.
+Docker
+Khởi động API và PostgreSQL:
+docker compose up --build
+Chạy integration test:
 npm run test:integration
-
-# Chạy toàn bộ test
-npm test
-```
-
-Integration test sử dụng Docker Compose theo cấu hình hiện tại của dự án.
-
-## GitHub Actions
-
-Dự án đã tích hợp GitHub Actions để tự động chạy quy trình kiểm tra được cấu hình trong repository.
-
-**Trạng thái hiện tại:** Workflow đã chạy thành công.
-
-Để xem chi tiết kết quả:
-
-1. Mở repository trên GitHub.
-2. Chọn tab **Actions**.
-3. Chọn lần chạy workflow tương ứng.
-4. Xem kết quả của từng job và từng bước trong workflow.
-
-Kết quả thành công cho thấy các bước được cấu hình trong workflow đã hoàn tất. Phạm vi kiểm tra cụ thể phụ thuộc vào nội dung file workflow.
-
-## Biến môi trường
-
-Các biến được khai báo trong `.env.example` gồm:
-
-| Biến                | Mô tả                      |
-| ------------------- | -------------------------- |
-| `PORT`              | Cổng chạy API              |
-| `POSTGRES_USER`     | Tên người dùng PostgreSQL  |
-| `POSTGRES_PASSWORD` | Mật khẩu PostgreSQL        |
-| `POSTGRES_DB`       | Tên cơ sở dữ liệu          |
-| `DATABASE_URL`      | Chuỗi kết nối PostgreSQL   |
-| `REDIS_URL`         | Chuỗi kết nối Redis        |
-| `JWT_SECRET`        | Khóa bí mật dùng để ký JWT |
-| `JWT_EXPIRES_IN`    | Thời hạn hiệu lực của JWT  |
-
-Các giá trị cụ thể cần được thiết lập theo môi trường chạy thực tế.
-
-## Bảo mật
-
-* Mật khẩu được xử lý bằng `bcrypt`.
-* JWT được sử dụng cho cơ chế xác thực.
-* Các thao tác yêu cầu quyền truy cập được kiểm soát bằng middleware tương ứng.
-* Thông tin cấu hình nhạy cảm được cung cấp thông qua biến môi trường.
-
-## Hướng phát triển
-
-Một số hướng có thể cân nhắc trong các phiên bản tiếp theo:
-
-* Mở rộng unit test và integration test cho các trường hợp lỗi.
-* Hoàn thiện tài liệu API và ví dụ request/response.
-* Bổ sung logging và cải thiện xử lý lỗi.
-* Hoàn thiện tính năng cache nếu tiếp tục sử dụng Redis.
-* Cân nhắc triển khai khi dự án đáp ứng yêu cầu thực tế.
-
----
-
-## Mục tiêu dự án
-
-Dự án được xây dựng nhằm thực hành và thể hiện kỹ năng phát triển backend, bao gồm thiết kế REST API, xác thực và phân quyền, làm việc với PostgreSQL, quản lý migration, kiểm thử tự động và tích hợp CI bằng GitHub Actions.
+Các service và biến môi trường được định nghĩa trong docker-compose.yml. Hãy kiểm tra .env trước khi chạy.
+CI
+GitHub Actions workflow tại .github/workflows/test.yml được cấu hình chạy khi có push hoặc pull_request vào các nhánh main và dev. Workflow thiết lập Node.js 26 và chạy các bước kiểm tra được khai báo trong file workflow. Xem tab Actions của repository để kiểm tra trạng thái từng lần chạy.
