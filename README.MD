@@ -1,4 +1,4 @@
-my-social-web — Social Web API
+Social Web API
 Backend REST API cho dự án my-social-web — nền tảng backend phục vụ các chức năng người dùng, xác thực, bài viết và bình luận. Dự án được xây dựng bằng TypeScript, Node.js và Express, sử dụng PostgreSQL để lưu trữ dữ liệu.
 
 phiên bản full-stack phát triển từ dự án này: https://github.com/hntncb/social-web/
